@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Calculadora PF x PJ para dentistas (2027) — LeãoHub</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .calc { display: grid; grid-template-columns: 360px 1fr; gap: 28px; align-items: start; margin: 32px auto 56px; }
+  .painel { background: var(--fundo-claro); border: 1px solid var(--linha); border-radius: var(--raio); padding: 22px; position: sticky; top: 84px; }
+  .painel h2 { font-size: 1.15rem; margin-bottom: 14px; }
+  .campo { margin-bottom: 14px; }
+  .campo label { display: block; font-weight: 600; color: var(--tinta); font-size: .95rem; }
+  .campo small { display: block; color: var(--suave); font-size: .82rem; margin: 2px 0 6px; }
+  .campo input { width: 100%; padding: 10px 12px; border: 1px solid #cfd5dd; border-radius: 8px; font-size: 1rem; }
+  .campo input:focus { outline: 2px solid var(--verde); border-color: var(--verde); }
+  details.avancado summary { cursor: pointer; font-weight: 600; color: var(--verde-escuro); margin: 6px 0 12px; }
+  .resumo { background: var(--tinta); color: #fff; border-radius: var(--raio); padding: 22px 24px; margin-bottom: 20px; }
+  .resumo h2 { color: #fff; font-size: 1.3rem; margin: 0 0 6px; }
+  .resumo p { margin: 0; color: #d6dde6; }
+  .resumo strong { color: var(--ouro); }
+  .cartoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .cartao { border: 1px solid var(--linha); border-radius: var(--raio); padding: 18px; background: #fff; position: relative; }
+  .cartao.melhor { border: 2px solid var(--verde); box-shadow: 0 6px 18px rgba(15,118,110,.12); }
+  .cartao .etiqueta { position: absolute; top: -11px; left: 16px; background: var(--verde); color: #fff; font-size: .75rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+  .cartao h3 { font-size: 1rem; margin-bottom: 4px; }
+  .cartao .sobra { font-size: 1.6rem; font-weight: 800; color: var(--tinta); margin: 6px 0 2px; }
+  .cartao .rotulo { color: var(--suave); font-size: .82rem; }
+  .cartao table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .86rem; }
+  .cartao td { padding: 4px 0; border-top: 1px solid var(--linha); }
+  .cartao td:last-child { text-align: right; white-space: nowrap; }
+  .cartao tr.total td { font-weight: 700; color: var(--tinta); }
+  .avisos { margin-top: 18px; }
+  .aviso { background: #fff8e8; border: 1px solid #f0d9a8; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; font-size: .92rem; }
+  .premissas { margin-top: 26px; font-size: .9rem; color: var(--suave); }
+  .premissas h3 { color: var(--tinta); }
+  .premissas li { margin-bottom: 4px; }
+  @media (max-width: 900px) {
+    .calc { grid-template-columns: 1fr; }
+    .painel { position: static; }
+    .cartoes { grid-template-columns: 1fr; }
+  }
+  @media print { .topo, .painel { display: none; } .calc { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="container topo-inner">
+    <a class="logo" href="ebook.html">Leão<span>Hub</span></a>
+    <nav class="menu"><a href="ebook.html">E-book Dentista no CPF</a></nav>
+  </div>
+</header>
+
+<main class="container">
+  <section style="margin-top:28px">
+    <p class="selo" style="display:inline-block">Bônus do e-book · regras de 2027</p>
+    <h1 style="margin:10px 0 6px">Calculadora PF x PJ para dentistas</h1>
+    <p class="lead" style="margin:0;color:var(--suave)">Coloque os números do seu consultório e veja quanto sobra por mês no CPF, no Simples Nacional e no Lucro Presumido a partir de 2027.</p>
+  </section>
+
+  <div class="calc">
+    <form class="painel" id="form" autocomplete="off" onsubmit="return false">
+      <h2>Seus números (por mês)</h2>
+      <div class="campo">
+        <label for="faturamento">Faturamento</label>
+        <small>Tudo o que entra: pacientes, convênios, clínicas.</small>
+        <input id="faturamento" inputmode="decimal" value="25.000">
+      </div>
+      <div class="campo">
+        <label for="despesas">Despesas do consultório</label>
+        <small>Aluguel, material, laboratório, contas. Sem a equipe.</small>
+        <input id="despesas" inputmode="decimal" value="6.250">
+      </div>
+      <div class="campo">
+        <label for="folha">Equipe (salários + encargos)</label>
+        <small>Auxiliar, secretária. Coloque 0 se não tiver.</small>
+        <input id="folha" inputmode="decimal" value="3.000">
+      </div>
+      <details class="avancado">
+        <summary>Ajustes avançados</summary>
+        <div class="campo">
+          <label for="issFixo">ISS fixo do autônomo (R$/mês)</label>
+          <small>Valor anual da sua prefeitura dividido por 12.</small>
+          <input id="issFixo" inputmode="decimal" value="50">
+        </div>
+        <div class="campo">
+          <label for="contador">Contador da empresa (R$/mês)</label>
+          <input id="contador" inputmode="decimal" value="600">
+        </div>
+        <div class="campo">
+          <label for="issPresumido">ISS da empresa no Lucro Presumido (%)</label>
+          <input id="issPresumido" inputmode="decimal" value="3">
+        </div>
+        <div class="campo">
+          <label for="creditoCbs">Crédito de CBS nas compras (R$/mês)</label>
+          <small>CBS destacada nas notas dos fornecedores. Se não souber, deixe 0.</small>
+          <input id="creditoCbs" inputmode="decimal" value="0">
+        </div>
+      </details>
+    </form>
+
+    <section>
+      <div class="resumo" id="resumo" aria-live="polite"></div>
+      <div class="cartoes" id="cartoes"></div>
+      <div class="avisos" id="avisos"></div>
+
+      <div class="premissas">
+        <h3>Como a conta é feita</h3>
+        <ul>
+          <li><strong>CPF:</strong> CBS de 11,2% e IBS de 0,1% com redução de 60% para saúde (≈ 4,5%), INSS de 20% até o teto (R$ 1.695,11), ISS fixo e IR pela tabela mensal com o redutor da Lei 15.270/2025. CBS, IBS e ISS foram tratados como despesas do livro-caixa.</li>
+          <li><strong>Simples Nacional:</strong> testamos o pró-labore que leva o Fator R a 28% (Anexo III) e o pró-labore de um salário mínimo (Anexo V) e mostramos o melhor. No Simples, ISS, CBS e IBS já estão no DAS.</li>
+          <li><strong>Lucro Presumido:</strong> presunção de 32%, IRPJ 15% (+10% acima de R$ 20 mil de lucro presumido/mês), CSLL 9%, CBS/IBS de saúde, ISS informado e pró-labore de um salário mínimo com 20% de INSS patronal.</li>
+          <li>“Sobra” = faturamento − despesas − equipe − impostos − contador. Na empresa, inclui pró-labore e lucros distribuídos.</li>
+          <li>Valores de 2026 para salário mínimo, teto do INSS e tabela do IR. A alíquota de referência da CBS de 2027 ainda depende de aprovação final.</li>
+        </ul>
+        <p>Esta calculadora é uma estimativa educativa e não substitui a análise do seu contador.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="rodape"><div class="container"><p>LeãoHub · Calculadora PF x PJ para dentistas · Estimativa educativa, confirme com o seu contador.</p></div></footer>
+
+<script src="dentista-calc.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.DentistaCalc;
+  var ids = ['faturamento', 'despesas', 'folha', 'issFixo', 'contador', 'issPresumido', 'creditoCbs'];
+
+  function num(id) {
+    var v = String(document.getElementById(id).value || '').trim();
+    if (v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, '');
+    var n = parseFloat(v);
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  function brl(v) { return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function cartao(r, melhor, extra) {
+    if (!r) return '<div class="cartao"><h3>Simples Nacional</h3><p class="rotulo">Faturamento acima do limite do Simples (R$ 4,8 milhões/ano).</p></div>';
+    var linhas = r.linhas.filter(function (l) { return l[1] > 0; }).map(function (l) {
+      return '<tr><td>' + esc(l[0]) + '</td><td>' + brl(l[1]) + '</td></tr>';
+    }).join('');
+    if (r.custosExtras) linhas += '<tr><td>Contador</td><td>' + brl(r.custosExtras) + '</td></tr>';
+    linhas += '<tr class="total"><td>Total</td><td>' + brl(r.impostos + r.custosExtras) + '</td></tr>';
+    return '<div class="cartao' + (melhor ? ' melhor' : '') + '">' +
+      (melhor ? '<span class="etiqueta">Sobra mais</span>' : '') +
+      '<h3>' + esc(r.regime) + '</h3>' +
+      '<div class="sobra">' + brl(r.liquido) + '</div><div class="rotulo">sobra por mês</div>' +
+      (extra || '') +
+      '<table>' + linhas + '</table></div>';
+  }
+
+  function calcular() {
+    var e = {
+      faturamento: num('faturamento'), despesas: num('despesas'), folha: num('folha'),
+      issFixo: num('issFixo'), contador: num('contador'),
+      issPresumido: num('issPresumido') / 100, creditoCbs: num('creditoCbs')
+    };
+    var resumo = document.getElementById('resumo');
+    if (!e.faturamento) {
+      resumo.innerHTML = '<h2>Informe o faturamento mensal</h2><p>Os resultados aparecem aqui.</p>';
+      document.getElementById('cartoes').innerHTML = '';
+      document.getElementById('avisos').innerHTML = '';
+      return;
+    }
+    var r = C.comparar(e);
+    var sn = r.simples;
+    var extraSn = sn ? '<div class="rotulo">Pró-labore: ' + brl(sn.proLabore) + ' · Fator R: ' +
+      (sn.fatorR * 100).toFixed(1).replace('.', ',') + '%</div>' : '';
+    document.getElementById('cartoes').innerHTML =
+      cartao(r.pf, r.melhor === r.pf) + cartao(sn, r.melhor === sn, extraSn) + cartao(r.presumido, r.melhor === r.presumido);
+
+    var dif = (r.melhor.liquido - r.pf.liquido) * 12;
+    if (r.melhor === r.pf) {
+      resumo.innerHTML = '<h2>No seu caso, o CPF ainda sobra mais</h2><p>Mesmo com a CBS de 2027, continuar como pessoa física fica à frente das opções de empresa com esses números.</p>';
+    } else {
+      resumo.innerHTML = '<h2>' + esc(r.melhor.regime.split(' — ')[0]) + ' sobra mais no seu caso</h2>' +
+        '<p>Diferença estimada em relação a continuar no CPF: <strong>' + brl(dif) + ' por ano</strong>.</p>';
+    }
+
+    var avisos = [];
+    if (!r.pf.contribuinteIva) avisos.push('Com esse faturamento (abaixo de R$ 40,5 mil por ano), você pode ser considerado nanoempreendedor e ficar fora da CBS no CPF. Confirme o limite de 2027 com o contador.');
+    if (sn && sn.anexo === 'V') avisos.push('No Simples, o melhor resultado ficou no Anexo V (pró-labore mínimo). Com a sua folha, chegar ao Fator R de 28% não compensou.');
+    if ((sn && sn.alertaLucros) || r.presumido.alertaLucros) avisos.push('A distribuição de lucros passaria de R$ 50 mil por mês: haveria retenção de 10% na fonte (Lei 15.270/2025), que não entrou nesta conta.');
+    if (e.despesas + e.folha >= e.faturamento) avisos.push('As despesas estão maiores que o faturamento. Confira os valores.');
+    avisos.push('Abrir empresa também muda a sua aposentadoria (INSS sobre o pró-labore) e pode exigir novo credenciamento nos convênios. Leve estes números ao seu contador.');
+    document.getElementById('avisos').innerHTML = avisos.map(function (a) { return '<div class="aviso">' + esc(a) + '</div>'; }).join('');
+  }
+
+  ids.forEach(function (id) { document.getElementById(id).addEventListener('input', calcular); });
+  calcular();
+})();
+</script>
+</body>
+</html>

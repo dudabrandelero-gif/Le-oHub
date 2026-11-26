@@ -12,6 +12,7 @@ Simulador da reforma tributária (CBS/IBS) vendido por assinatura para empresas.
 | Área | O que faz |
 |---|---|
 | **Entrar / teste grátis** | Cadastro com e-mail e senha, teste grátis de 14 dias com recursos do plano Profissional, recuperação de senha. |
+| **Consulta rápida** | Quatro perguntas com resposta direta: PF ou PJ? (CPF x Simples x Presumido em 2027) · Simples Nacional ou Simples híbrido? · Quem eu compro é do Simples ou híbrido? (consulta de CNPJ e crédito da compra) · Como anda o imposto que entra e sai (débito das vendas x crédito das compras, hoje, 2027 e 2033). É a tela inicial depois do login. |
 | **Minhas empresas** | Cadastro de empresas (busca nome e Simples pelo CNPJ), com limite por plano e histórico de simulações. |
 | **Simulador da reforma** | Hoje x CBS (2027–2028) ou x CBS + IBS (2033): redução por atividade, créditos, folha, crédito acumulado, split payment e dividendos. Salva no histórico da empresa. |
 | **Relatório (PDF)** | Relatório da simulação pronto para imprimir ou salvar em PDF. Nos planos Profissional e Grupo, sai com o logo, o nome e a cor do assinante. |
@@ -61,6 +62,9 @@ store.js              # dados: modo demonstração (navegador) ou Supabase
 app.js                # telas, cálculos e rotas
 supabase/schema.sql   # tabelas, segurança por conta, limite de empresas por plano
 tools/build_preview.py  # gera dist/app-preview.html (arquivo único) para demonstração
+dentista-calc.js      # cálculos de CPF, Simples e Lucro Presumido (Consulta rápida "PF ou PJ?" e calculadora do e-book)
+ebook.html            # página de vendas do e-book "Dentista no CPF em 2027" (R$ 29,90; link do checkout em config.js)
+calculadora-dentista.html  # calculadora PF x PJ para dentistas (bônus do e-book)
 ```
 
 ## Premissas tributárias

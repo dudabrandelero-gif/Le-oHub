@@ -17,12 +17,17 @@ window.LEAOHUB_CONFIG = {
   // E-mail ou link (ex.: https://wa.me/55...) para quem quiser assinar. Vazio = "cobrança em breve".
   CONTATO_VENDAS: '',
 
+  // E-book "Dentista no CPF em 2027": cole aqui o link do checkout (Eduzz, Hotmart ou Kiwify).
+  // Vazio = o botão de compra mostra "vendas abrem em breve".
+  EBOOK_PRECO: '29,90',
+  EBOOK_CHECKOUT: '',
+
   // Preços sugeridos (R$/mês). Se mudar "empresas", ajuste também a função limite_empresas no supabase/schema.sql.
   PLANOS: [
     {
       id: 'essencial', nome: 'Essencial', preco: 39, empresas: 1, marcaPropria: false, destaque: false,
       resumo: 'Para quem quer entender o impacto da reforma na própria empresa.',
-      itens: ['1 empresa (CNPJ)', 'Simulador da reforma 2027 e 2033', 'Cenários PF x PJ e consulta de CNPJ', 'Guia de tipos de serviço', 'Histórico de simulações', 'Relatório em PDF'],
+      itens: ['1 empresa (CNPJ)', 'Consulta rápida: PF ou PJ, Simples ou híbrido, fornecedores e fluxo de impostos', 'Simulador da reforma 2027 e 2033', 'Cenários PF x PJ e consulta de CNPJ', 'Guia de tipos de serviço', 'Histórico de simulações', 'Relatório em PDF'],
     },
     {
       id: 'profissional', nome: 'Profissional', preco: 79, empresas: 5, marcaPropria: true, destaque: true,

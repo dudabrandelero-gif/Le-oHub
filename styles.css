@@ -183,3 +183,20 @@ body.sem-menu main { max-width: none; }
   .relatorio .result { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* consulta rápida */
+.consulta-grade .card { margin-bottom: 0; }
+.consulta-item { display: block; text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
+.consulta-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+.consulta-item h2 { margin-bottom: 6px; }
+.veredito { border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--line); }
+.veredito b { font-size: 1.1rem; display: block; }
+.veredito p { margin: 6px 0 0; }
+.veredito.ok { background: var(--ok-soft); }
+.veredito.accent { background: var(--accent-soft); }
+.veredito.warn { background: var(--warn-soft); }
+.result-grid.tres { grid-template-columns: repeat(3, 1fr); }
+.result span + span { margin-top: 4px; }
+.barra-fluxo { height: 12px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0; }
+.barra-fluxo > div { height: 100%; background: var(--accent); }
+@media (max-width: 760px) { .result-grid.tres { grid-template-columns: 1fr; } }

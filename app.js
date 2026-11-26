@@ -748,6 +748,202 @@
       <div class="note info">Quando um item for definido, basta atualizar o valor em Parâmetros. As estimativas não substituem a análise do contador.</div>`;
   }
 
+  // ---------------------------------------------------------------- consulta rápida
+  // Quatro perguntas com resposta direta: PF ou PJ? Simples ou híbrido? Meu fornecedor gera crédito? Entradas x saídas.
+  const PARTE_CBS_DAS = 15.5; // estimativa da parte do DAS que hoje é PIS/COFINS (vira CBS em 2027)
+  const SETORES_SERVICO = ['saude', 'profissional', 'servicos', 'software', 'digital', 'educacao'];
+  const campoN = (nome, rot, val, ajuda) => `<div><label>${rot}${ajuda ? ` <span class="muted small">— ${ajuda}</span>` : ''}</label><input name="${nome}" type="number" step="0.01" min="0" value="${esc(val)}"></div>`;
+  const veredito = (classe, titulo, texto) => `<div class="veredito ${classe}"><b>${titulo}</b>${texto ? `<p>${texto}</p>` : ''}</div>`;
+  function formAoVivo(id, fn) {
+    const form = document.getElementById(id);
+    const run = () => fn(Object.fromEntries(new FormData(form)));
+    form.addEventListener('input', run); form.addEventListener('change', run); form.addEventListener('submit', (e) => e.preventDefault());
+    run();
+  }
+
+  function viewConsulta() {
+    const item = (rota, pergunta, texto) => `<a class="card consulta-item" href="#/${rota}"><h2>${pergunta}</h2><p class="muted">${texto}</p><span class="link-btn">Responder →</span></a>`;
+    $app.innerHTML = `
+      <header class="page-head"><div><h1>Consulta rápida</h1><p class="muted">Perguntas diretas sobre a reforma, com resposta em menos de um minuto.</p></div></header>
+      <div class="grid-2 consulta-grade">
+        ${item('pf-pj', 'PF ou PJ?', 'Vale mais atuar no CPF ou abrir empresa em 2027? Compara CPF, Simples e Lucro Presumido.')}
+        ${item('hibrido', 'Simples Nacional ou Simples híbrido?', 'Para empresa do Simples: continuar com tudo no DAS ou pagar CBS/IBS por fora para os clientes terem crédito?')}
+        ${item('fornecedor', 'Quem eu compro é do Simples ou híbrido?', 'Digite o CNPJ do fornecedor e veja quanto de crédito a compra gera.')}
+        ${item('fluxo', 'Como anda o imposto que entra e sai?', 'O imposto que sai nas vendas, o que volta nas compras e quanto sobra para pagar.')}
+      </div>
+      <div class="note info">São estimativas para decidir rápido. Para um estudo completo da empresa, use o <a href="#/simulador">Simulador da reforma</a>.</div>`;
+  }
+
+  // --- PF ou PJ?
+  function viewPfPj() {
+    const C = window.DentistaCalc;
+    $app.innerHTML = `
+      <header class="page-head"><div><h1>PF ou PJ?</h1><p class="muted">Quanto sobra por mês em 2027 atuando no CPF, no Simples Nacional ou no Lucro Presumido.</p></div></header>
+      <form class="card" id="f-pfpj">
+        <div class="grid-2">
+          <div><label>O que você faz</label><select name="setor" data-setor>${opcoes(Object.fromEntries(SETORES_SERVICO.map((k) => [k, SETORES[k]])), 'saude', (s) => s.nome)}</select>${dicaSetor('saude')}</div>
+          ${campoN('fat', 'Faturamento por mês (R$)', 25000)}
+          ${campoN('desp', 'Despesas por mês (R$)', 6250, 'aluguel, material, contas; sem a equipe')}
+          ${campoN('folha', 'Equipe: salários + encargos (R$)', 3000, '0 se não tiver')}
+          ${campoN('contador', 'Contador da empresa (R$/mês)', 600)}
+          ${campoN('issP', 'ISS da empresa no Presumido (%)', 3)}
+        </div>
+      </form>
+      <section class="card" id="r-pfpj"></section>`;
+    formAoVivo('f-pfpj', (v) => {
+      const setor = SETORES[v.setor] || SETORES.saude;
+      const e = { faturamento: num(v.fat), despesas: num(v.desp), folha: num(v.folha), issFixo: 50, contador: num(v.contador), issPresumido: num(v.issP) / 100, creditoCbs: 0, reducao: setor.reducao / 100 };
+      const box = document.getElementById('r-pfpj');
+      if (!e.faturamento) { box.innerHTML = '<p class="muted">Informe o faturamento.</p>'; return; }
+      const r = C.comparar(e), sn = r.simples;
+      const dif = (r.melhor.liquido - r.pf.liquido) * 12;
+      const titulo = r.melhor === r.pf ? 'Resposta: continue como PF (CPF)' : `Resposta: PJ — ${esc(r.melhor.regime.split(' — ')[0])}`;
+      const texto = r.melhor === r.pf ? 'Com esses números, o CPF ainda sobra mais, mesmo com a CBS de 2027.' : `Sobra cerca de <b>${brl(dif)} por ano</b> a mais do que no CPF.`;
+      const caixa = (x, extra) => x ? `<div class="result ${x === r.melhor ? 'highlight' : ''}"><span>${esc(x.regime)}</span><b>${brl(x.liquido)}</b><span>sobra por mês · impostos ${brl(x.impostos + x.custosExtras)}${extra || ''}</span></div>` : '<div class="result"><span>Simples Nacional</span><b>—</b><span>faturamento acima do limite</span></div>';
+      box.innerHTML = veredito(r.melhor === r.pf ? 'ok' : 'accent', titulo, texto) +
+        `<div class="result-grid tres">${caixa(r.pf)}${caixa(sn, sn ? ` · pró-labore ${brl(sn.proLabore)}` : '')}${caixa(r.presumido)}</div>` +
+        `<p class="muted small">CPF: CBS/IBS com a redução da atividade (${setor.reducao}%), INSS de 20% até o teto, ISS fixo de R$ 50/mês e carnê-leão pela tabela com o redutor da Lei 15.270/2025. Simples: testa o pró-labore que leva o Fator R a 28% (Anexo III) e o mínimo (Anexo V).</p>` +
+        (v.setor === 'profissional' ? '<div class="note">Advocacia fica no Anexo IV do Simples, que tem outra conta (o INSS da empresa é pago à parte). Para advogados, confirme o resultado com o contador.</div>' : '') +
+        (!r.pf.contribuinteIva ? '<div class="note info">Com esse faturamento você pode ser nanoempreendedor e ficar fora da CBS no CPF.</div>' : '') +
+        '<div class="note info">Abrir empresa também muda a aposentadoria (INSS sobre o pró-labore). Leve o resultado ao contador.</div>';
+    });
+  }
+
+  // --- Simples ou híbrido?
+  function viewHibrido() {
+    const p = db.params;
+    $app.innerHTML = `
+      <header class="page-head"><div><h1>Simples Nacional ou Simples híbrido?</h1><p class="muted">A partir de 2027, a empresa do Simples pode pagar CBS e IBS por fora do DAS. Ela paga mais imposto, mas o cliente empresa ganha crédito cheio.</p></div></header>
+      <form class="card" id="f-hib">
+        <div class="grid-2">
+          <div><label>O que a empresa vende</label><select name="setor" data-setor>${opcoes(SETORES, 'servicos', (s) => s.nome)}</select>${dicaSetor('servicos')}</div>
+          ${campoN('fat', 'Faturamento por mês (R$)', 40000)}
+          ${campoN('b2b', 'Quanto do faturamento vem de empresas fora do Simples (%)', 70, 'clientes que aproveitam crédito')}
+          ${campoN('das', 'Alíquota do DAS hoje (%)', 6, 'está na guia ou com o contador')}
+          ${campoN('compras', 'Compras de fornecedores fora do Simples (R$/mês)', 8000, 'viram crédito no híbrido')}
+        </div>
+      </form>
+      <section class="card" id="r-hib"></section>`;
+    formAoVivo('f-hib', (v) => {
+      const setor = SETORES[v.setor] || SETORES.geral, f = 1 - setor.reducao / 100;
+      const fat = num(v.fat), b2b = Math.min(num(v.b2b), 100) / 100, das = num(v.das), compras = num(v.compras);
+      const box = document.getElementById('r-hib');
+      if (!fat || !das) { box.innerHTML = '<p class="muted">Informe o faturamento e a alíquota do DAS.</p>'; return; }
+      const aliqVenda = p.cbs * f; // 2027: CBS de referência com a redução do setor
+      // Simples "normal"
+      const dasNormal = fat * das / 100;
+      const credClienteNormal = fat * b2b * das / 100 * PARTE_CBS_DAS / 100;
+      // Simples híbrido
+      const dasReduzido = dasNormal * (1 - PARTE_CBS_DAS / 100);
+      const debito = fat * aliqVenda / 100;
+      const credCompras = compras * p.cbs / 100;
+      const porFora = Math.max(0, debito - credCompras);
+      const totalHib = dasReduzido + porFora;
+      const credClienteHib = fat * b2b * aliqVenda / 100;
+      const custoExtra = totalHib - dasNormal;
+      const ganhoCliente = credClienteHib - credClienteNormal;
+      let classe, titulo, texto;
+      if (b2b < 0.3) { classe = 'ok'; titulo = 'Resposta: fique no Simples Nacional (tudo no DAS)'; texto = 'A maior parte das vendas é para pessoa física ou para empresas que não usam crédito. O híbrido só aumentaria o imposto.'; }
+      else if (custoExtra <= 0) { classe = 'accent'; titulo = 'Resposta: o Simples híbrido vale a pena'; texto = `Com os créditos das compras, o híbrido não custa mais e ainda dá <b>${brl(ganhoCliente)}</b> por mês a mais de crédito aos seus clientes.`; }
+      else if (ganhoCliente > custoExtra) { classe = 'warn'; titulo = 'Resposta: avalie o híbrido com o contador'; texto = `O híbrido custa <b>${brl(custoExtra)}</b> a mais por mês, mas os clientes empresa ganham <b>${brl(ganhoCliente)}</b> a mais de crédito. Se isso segurar clientes ou permitir um preço melhor, pode compensar.`; }
+      else { classe = 'ok'; titulo = 'Resposta: fique no Simples Nacional (tudo no DAS)'; texto = `O híbrido custaria <b>${brl(custoExtra)}</b> a mais por mês e o crédito extra dos clientes (${brl(ganhoCliente)}) não compensa.`; }
+      box.innerHTML = veredito(classe, titulo, texto) + `
+        <table class="calc-lines"><tbody>
+          <tr><td></td><td class="num"><b>Simples</b></td><td class="num"><b>Híbrido</b></td></tr>
+          <tr><td>DAS</td><td class="num">${brl(dasNormal)}</td><td class="num">${brl(dasReduzido)}</td></tr>
+          <tr><td>CBS/IBS por fora (${pct(aliqVenda)} − crédito das compras de ${brl(credCompras)})</td><td class="num">—</td><td class="num">${brl(porFora)}</td></tr>
+          <tr class="total"><td>Imposto da empresa por mês</td><td class="num">${brl(dasNormal)}</td><td class="num">${brl(totalHib)}</td></tr>
+          <tr><td>Crédito que os clientes empresa levam</td><td class="num">${brl(credClienteNormal)}</td><td class="num">${brl(credClienteHib)}</td></tr>
+        </tbody></table>
+        <p class="muted small">Estimativa para 2027 com a CBS de ${pct(p.cbs)}. A parte do DAS que deixa de ser paga no híbrido foi estimada em ${pct(PARTE_CBS_DAS)} (a fatia que hoje é PIS/COFINS). A opção vale por semestre; confirme prazos e valores com o contador.</p>`;
+    });
+  }
+
+  // --- Quem eu compro é do Simples ou híbrido?
+  function viewFornecedor() {
+    const p = db.params;
+    $app.innerHTML = `
+      <header class="page-head"><div><h1>Quem eu compro é do Simples ou híbrido?</h1><p class="muted">Consulte o CNPJ do fornecedor e veja quanto a compra devolve em crédito para a sua empresa em 2027.</p></div></header>
+      <section class="card">
+        ${blocoCnpj('forn', 'CNPJ do fornecedor')}
+        <form id="f-forn" style="margin-top:14px"><div class="grid-2">
+          <div><label>Como o fornecedor paga imposto</label><select name="tipo">
+            <option value="regular">Fora do Simples (Presumido ou Real)</option>
+            <option value="simples">Simples Nacional (tudo no DAS)</option>
+            <option value="hibrido">Simples híbrido (CBS/IBS destacados na nota)</option>
+            <option value="mei">MEI</option>
+            <option value="pf">Pessoa física</option></select>
+            <div class="muted small" style="margin-top:4px">A consulta preenche sozinho. Se for do Simples, veja na nota se a CBS e o IBS vêm destacados: aí ele é híbrido.</div></div>
+          ${campoN('valor', 'Valor da compra (R$)', 1000)}
+        </div></form>
+      </section>
+      <section class="card" id="r-forn"></section>`;
+    const form = document.getElementById('f-forn');
+    cnpjRetornos.forn = (info) => { form.elements.tipo.value = tipoEmpresa(info); form.dispatchEvent(new Event('change')); };
+    formAoVivo('f-forn', (v) => {
+      const valor = num(v.valor);
+      const cred = { regular: valor * p.cbs / 100, hibrido: valor * p.cbs / 100, simples: valor * p.creditoSimples / 100, mei: 0, pf: 0 }[v.tipo] || 0;
+      const msg = {
+        regular: ['ok', 'Gera crédito cheio', 'O imposto destacado na nota volta para você como crédito.'],
+        hibrido: ['ok', 'Gera crédito cheio', 'Como ele paga CBS/IBS por fora, a nota traz o imposto destacado e você aproveita tudo.'],
+        simples: ['warn', 'Gera pouco crédito', `Você só aproveita o que ele paga de CBS/IBS dentro do DAS (bem menos)${p.creditoSimples ? '' : '; o valor exato vem na nota'}. Pergunte se ele vai optar pelo híbrido.`],
+        mei: ['warn', 'Praticamente não gera crédito', 'O MEI paga um valor fixo por mês e não destaca imposto na nota.'],
+        pf: ['warn', 'Não gera crédito', 'Compra de pessoa física não traz CBS/IBS para descontar.'],
+      }[v.tipo];
+      document.getElementById('r-forn').innerHTML = veredito(msg[0], msg[1], msg[2]) + `
+        <div class="result-grid">
+          <div class="result"><span>Crédito estimado nesta compra</span><b>${v.tipo === 'simples' && !p.creditoSimples ? 'pequeno' : brl(cred)}</b></div>
+          <div class="result highlight"><span>Custo real da compra (valor − crédito)</span><b>${brl(valor - cred)}</b></div>
+        </div>
+        <p class="muted small">CBS de 2027: ${pct(p.cbs)}. O crédito só existe se a sua empresa estiver fora do Simples ou no Simples híbrido. Para comparar dois fornecedores, compare o custo real, não o preço da nota.</p>`;
+    });
+  }
+
+  // --- Entradas x saídas
+  function viewFluxo() {
+    const p = db.params;
+    $app.innerHTML = `
+      <header class="page-head"><div><h1>Como anda o imposto que entra e sai?</h1><p class="muted">O imposto que sai nas vendas, o que volta nas compras e o que sobra para pagar, num mês típico.</p></div></header>
+      <form class="card" id="f-fluxo"><div class="grid-2">
+        <div><label>Regime da empresa</label><select name="regime"><option value="presumido">Lucro Presumido</option><option value="real">Lucro Real</option><option value="simples">Simples Nacional</option></select></div>
+        <div><label>O que a empresa vende</label><select name="setor" data-setor>${opcoes(SETORES, 'servicos', (s) => s.nome)}</select>${dicaSetor('servicos')}</div>
+        ${campoN('vendas', 'Vendas do mês (R$)', 50000)}
+        ${campoN('iss', 'ISS hoje (%)', p.issPadrao, '0 se vende produtos')}
+        ${campoN('reg', 'Compras de empresas fora do Simples (R$)', 15000)}
+        ${campoN('simples', 'Compras de empresas do Simples, MEI ou pessoa física (R$)', 5000)}
+      </div></form>
+      <section class="card" id="r-fluxo"></section>`;
+    formAoVivo('f-fluxo', (v) => {
+      const box = document.getElementById('r-fluxo');
+      const vendas = num(v.vendas);
+      if (!vendas) { box.innerHTML = '<p class="muted">Informe as vendas do mês.</p>'; return; }
+      if (v.regime === 'simples') {
+        box.innerHTML = veredito('ok', 'No Simples, não existe esse vai e vem', 'A empresa paga o DAS sobre o faturamento e não usa créditos das compras. A CBS e o IBS ficam dentro da guia.') +
+          '<div class="note info">Se a maior parte dos seus clientes são empresas, veja se vale o <a href="#/hibrido">Simples híbrido</a>.</div>';
+        return;
+      }
+      const base = { receita: vendas, despReg: num(v.reg), despSimples: num(v.simples), folha: 0, setor: v.setor, regimeAtual: v.regime, iss: num(v.iss), creditoAnterior: 0 };
+      const r27 = calcularReforma(Object.assign({}, base, { escopo: 'cbs' }), p);
+      const r33 = calcularReforma(Object.assign({}, base, { escopo: 'cbs_ibs' }), p);
+      const hoje = r33.totalHoje; // PIS/COFINS + ISS
+      const pagar27 = r27.aPagar + r33.issHoje; // em 2027 o ISS continua
+      const por100 = (x) => brl(x / vendas * 100);
+      const barra = (deb, cred) => { const w = deb > 0 ? Math.min(100, cred / deb * 100) : 0; return `<div class="barra-fluxo"><div style="width:${w.toFixed(1)}%"></div></div>`; };
+      const sobe = pagar27 > hoje;
+      box.innerHTML = veredito(sobe ? 'warn' : 'ok', sobe ? `Em 2027 o imposto sobe ${brl(pagar27 - hoje)} por mês` : `Em 2027 o imposto cai ${brl(hoje - pagar27)} por mês`, `De cada R$ 100 vendidos, hoje vão ${por100(hoje)} para impostos sobre consumo; em 2027, ${por100(pagar27)}; em 2033, ${por100(r33.aPagar)}.`) + `
+        <table class="calc-lines"><tbody>
+          <tr><td></td><td class="num"><b>Hoje</b></td><td class="num"><b>2027</b></td><td class="num"><b>2033</b></td></tr>
+          <tr><td>Sai nas vendas (débito)</td><td class="num">${brl(r33.pcBruto + r33.issHoje)}</td><td class="num">${brl(r27.debito + r33.issHoje)}</td><td class="num">${brl(r33.debito)}</td></tr>
+          <tr><td>Volta nas compras (crédito)</td><td class="num">−${brl(r33.pcCredito)}</td><td class="num">−${brl(r27.credito)}</td><td class="num">−${brl(r33.credito)}</td></tr>
+          <tr class="total"><td>Fica para pagar</td><td class="num">${brl(hoje)}</td><td class="num">${brl(pagar27)}</td><td class="num">${brl(r33.aPagar)}</td></tr>
+        </tbody></table>
+        <p class="small" style="margin-top:12px"><b>Quanto do imposto das vendas volta pelas compras em 2033</b></p>${barra(r33.debito, r33.credito)}
+        <p class="muted small">${pct(r33.debito ? Math.min(100, r33.credito / r33.debito * 100) : 0)} do débito é coberto por créditos. Compras do Simples, MEI e pessoa física quase não ajudam: ${brl(num(v.simples))} por mês ficam de fora.</p>
+        ${r33.creditoProx > 0 ? `<div class="note info">Em 2033 sobram ${brl(r33.creditoProx)} de crédito para o mês seguinte.</div>` : ''}
+        <p class="muted small">Hoje = PIS/COFINS${v.regime === 'real' ? ' não cumulativo, com créditos,' : ''} + ISS. 2027 = CBS de ${pct(p.cbs)} + ISS. 2033 = CBS + IBS (estimativa de ${pct(p.cbs2033 + p.ibs)}), sem ISS. Considera a redução da atividade e crédito cheio nas compras de empresas fora do Simples.</p>`;
+    });
+  }
+
   // ---------------------------------------------------------------- sessão e conta
   let usuario = null;
   let conta = null;
@@ -813,7 +1009,7 @@
         <button class="btn" type="submit" style="width:100%;margin-top:12px">Entrar</button>
       </form>
       <p class="small" style="margin-top:14px">Ainda não tem conta? <a href="#/cadastro">Comece o teste grátis</a>${demo() ? '' : ' · <a href="#/recuperar">Esqueci a senha</a>'}</p>`);
-    enviarAuth(async (f) => { await S.auth.entrar({ email: f.get('email'), senha: f.get('senha') }); location.hash = '#/simulador'; });
+    enviarAuth(async (f) => { await S.auth.entrar({ email: f.get('email'), senha: f.get('senha') }); location.hash = '#/consulta'; });
   }
 
   function viewCadastro(planoPedido) {
@@ -855,7 +1051,7 @@
         <div id="auth-msg" class="small" style="margin-top:8px"></div>
         <button class="btn" type="submit" style="width:100%;margin-top:12px">Salvar nova senha</button>
       </form>`);
-    enviarAuth(async (f) => { await S.auth.novaSenha(f.get('senha')); history.replaceState(null, '', location.pathname + '#/simulador'); toast('Senha alterada.'); render(); });
+    enviarAuth(async (f) => { await S.auth.novaSenha(f.get('senha')); history.replaceState(null, '', location.pathname + '#/consulta'); toast('Senha alterada.'); render(); });
   }
 
   function mensagemAuth(texto, tipo) {
@@ -1229,18 +1425,23 @@
       usuario = await S.auth.usuario();
       if (vez !== renderVez) return;
       if (!usuario && !PUBLICAS.includes(a)) { montarMoldura(false); if (a !== 'entrar') { location.hash = '#/entrar'; return; } }
-      if (usuario && (a === 'entrar' || a === 'cadastro')) { location.hash = '#/simulador'; return; }
+      if (usuario && (a === 'entrar' || a === 'cadastro')) { location.hash = '#/consulta'; return; }
       conta = usuario ? ((await S.conta.obter()) || { nome: '', logo: '', cor: '#0f766e', plano: 'teste', plano_escolhido: 'profissional', teste_ate: P.hoje() }) : null;
       if (vez !== renderVez) return;
       montarMoldura(!!usuario);
-      marcarNav(a || 'simulador');
+      marcarNav(a || 'consulta');
       if (usuario && P.recursos(conta).testeAcabou && !['conta', 'config', 'nova-senha'].includes(a)) { viewTesteAcabou(); window.scrollTo(0, 0); return; }
       switch (a) {
         case 'entrar': viewEntrar(); break;
         case 'cadastro': viewCadastro(b); break;
         case 'recuperar': viewRecuperar(); break;
         case 'nova-senha': viewNovaSenha(); break;
-        case undefined: await viewSimulador(); break;
+        case undefined: viewConsulta(); break;
+        case 'consulta': viewConsulta(); break;
+        case 'pf-pj': viewPfPj(); break;
+        case 'hibrido': viewHibrido(); break;
+        case 'fornecedor': viewFornecedor(); break;
+        case 'fluxo': viewFluxo(); break;
         case 'simulador': await viewSimulador(b); break;
         case 'cenarios': viewCenarios(); break;
         case 'servicos': viewServicos(); break;
@@ -1254,7 +1455,7 @@
         case 'relatorio': await viewRelatorio(b); break;
         case 'conta': await viewConta(); break;
         case 'config': viewConfig(); break;
-        default: await viewSimulador();
+        default: viewConsulta();
       }
     } catch (err) {
       console.error(err);
